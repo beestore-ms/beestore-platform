@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Secrets locaux : seul le modèle .env.example est versionné
+.env

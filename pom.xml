@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM parent (agrégateur) du projet BeeStore Microservices.
+  Il ne contient pas de code : il regroupe les microservices pour pouvoir
+  les ouvrir dans l'IDE et les construire en une seule commande (mvn clean install).
+  Chaque service reste indépendant (son propre parent Spring Boot, son propre jar).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.beedigital</groupId>
+    <artifactId>beestore-microservices</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>beestore-microservices</name>
+
+    <modules>
+        <module>product-service</module>
+        <module>order-service</module>
+    </modules>
+</project>

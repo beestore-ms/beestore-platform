@@ -1,0 +1,110 @@
+# =====================================================================
+# BeeStore Microservices - Infrastructure locale
+# Kafka (mode KRaft, sans Zookeeper) + une base MySQL par service
+# Outils de développement (profil "dev") : Kafka UI et phpMyAdmin
+#
+# Les secrets sont lus dans le fichier .env (jamais versionné).
+#   Démarrage complet :   docker compose --profile dev up -d
+#   Sans les outils :     docker compose up -d
+# =====================================================================
+services:
+
+  # ------------------------------------------------------------------
+  # Broker Kafka : reçoit, stocke et distribue les événements
+  # ------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:3.9.0                  # version figée : build reproductible
+    container_name: kafka
+    ports:
+      - "127.0.0.1:9092:9092"  # accessible depuis ce poste uniquement, pas depuis le réseau
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller          # KRaft : le même nœud est broker ET contrôleur
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      # Trois "portes" d'écoute :
+      #  - PLAINTEXT      : communication interne entre conteneurs (kafka:29092)
+      #  - CONTROLLER     : réservé au quorum KRaft
+      #  - PLAINTEXT_HOST : accès depuis la machine hôte (localhost:9092)
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:29093,PLAINTEXT_HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # Un seul broker : facteur de réplication = 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+
+  # ------------------------------------------------------------------
+  # Base de données du product-service (Database per Service)
+  # ------------------------------------------------------------------
+  product-db:
+    image: mysql:8.0.40
+    container_name: product-db
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      # ":?" arrête docker compose avec un message si la variable manque dans .env
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définir MYSQL_ROOT_PASSWORD dans .env}
+      MYSQL_DATABASE: product_db
+      # Utilisateur dédié : droits sur product_db uniquement (moindre privilège)
+      MYSQL_USER: ${PRODUCT_DB_USER:?Définir PRODUCT_DB_USER dans .env}
+      MYSQL_PASSWORD: ${PRODUCT_DB_PASSWORD:?Définir PRODUCT_DB_PASSWORD dans .env}
+    volumes:
+      - product-data:/var/lib/mysql
+
+  # ------------------------------------------------------------------
+  # Base de données du order-service
+  # ------------------------------------------------------------------
+  order-db:
+    image: mysql:8.0.40
+    container_name: order-db
+    ports:
+      - "127.0.0.1:3308:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définir MYSQL_ROOT_PASSWORD dans .env}
+      MYSQL_DATABASE: order_db
+      MYSQL_USER: ${ORDER_DB_USER:?Définir ORDER_DB_USER dans .env}
+      MYSQL_PASSWORD: ${ORDER_DB_PASSWORD:?Définir ORDER_DB_PASSWORD dans .env}
+    volumes:
+      - order-data:/var/lib/mysql
+
+  # ------------------------------------------------------------------
+  # OUTILS DE DÉVELOPPEMENT : démarrés seulement avec --profile dev
+  # Ils ne doivent jamais être exposés en production.
+  # ------------------------------------------------------------------
+
+  # Kafka UI : interface web pour voir topics, messages et consumers
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: kafka-ui
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:8090:8080"  # http://localhost:8090
+    environment:
+      KAFKA_CLUSTERS_0_NAME: beestore-local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092   # adresse interne du broker
+    depends_on:
+      - kafka
+
+  # phpMyAdmin : consulter les deux bases (http://localhost:8083)
+  # Connexion avec l'utilisateur dédié de chaque base (voir .env)
+  phpmyadmin:
+    image: phpmyadmin:5.2.1
+    container_name: phpmyadmin
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:8083:80"
+    environment:
+      PMA_HOSTS: product-db,order-db         # liste déroulante "Serveur" sur la page de connexion
+      PMA_PORTS: 3306,3306                   # port INTERNE des conteneurs (pas 3307/3308)
+    depends_on:
+      - product-db
+      - order-db
+
+volumes:
+  product-data:
+  order-data:
