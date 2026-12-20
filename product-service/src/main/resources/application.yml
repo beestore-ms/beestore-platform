@@ -17,8 +17,8 @@ spring:
   # --- Base de données propre au service (conteneur product-db) ---
   datasource:
     url: jdbc:mysql://localhost:3307/product_db
-    username: ${PRODUCT_DB_USER}               # utilisateur dédié, plus jamais root
-    password: ${PRODUCT_DB_PASSWORD}           # aucune valeur par défaut : échec immédiat si absent
+    username: ${PRODUCT_DB_USER:product_user}               # utilisateur dédié, plus jamais root
+    password: ${PRODUCT_DB_PASSWORD:root}           # lu dans .env, "root" par défaut en développement
   jpa:
     hibernate:
       ddl-auto: update                         # crée/met à jour la table products

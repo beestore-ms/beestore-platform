@@ -3,7 +3,8 @@
 # Kafka (mode KRaft, sans Zookeeper) + une base MySQL par service
 # Outils de développement (profil "dev") : Kafka UI et phpMyAdmin
 #
-# Les secrets sont lus dans le fichier .env (jamais versionné).
+# Les mots de passe sont lus dans le fichier .env (jamais versionné) ;
+# sans .env, la valeur de développement "root" est utilisée.
 #   Démarrage complet :   docker compose --profile dev up -d
 #   Sans les outils :     docker compose up -d
 # =====================================================================
@@ -47,12 +48,12 @@ services:
     ports:
       - "127.0.0.1:3307:3306"
     environment:
-      # ":?" arrête docker compose avec un message si la variable manque dans .env
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définir MYSQL_ROOT_PASSWORD dans .env}
+      # Valeur lue dans .env ; à défaut "root" (poste de développement uniquement)
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: product_db
       # Utilisateur dédié : droits sur product_db uniquement (moindre privilège)
-      MYSQL_USER: ${PRODUCT_DB_USER:?Définir PRODUCT_DB_USER dans .env}
-      MYSQL_PASSWORD: ${PRODUCT_DB_PASSWORD:?Définir PRODUCT_DB_PASSWORD dans .env}
+      MYSQL_USER: ${PRODUCT_DB_USER:-product_user}
+      MYSQL_PASSWORD: ${PRODUCT_DB_PASSWORD:-root}
     volumes:
       - product-data:/var/lib/mysql
 
@@ -65,10 +66,10 @@ services:
     ports:
       - "127.0.0.1:3308:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définir MYSQL_ROOT_PASSWORD dans .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: order_db
-      MYSQL_USER: ${ORDER_DB_USER:?Définir ORDER_DB_USER dans .env}
-      MYSQL_PASSWORD: ${ORDER_DB_PASSWORD:?Définir ORDER_DB_PASSWORD dans .env}
+      MYSQL_USER: ${ORDER_DB_USER:-order_user}
+      MYSQL_PASSWORD: ${ORDER_DB_PASSWORD:-root}
     volumes:
       - order-data:/var/lib/mysql
 
