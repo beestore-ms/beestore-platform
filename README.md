@@ -37,7 +37,7 @@ product-service le consomme (groupe `product-service`) et vérifie le stock.
 
 ## Prérequis
 
-- Java 17, Maven 3.9+
+- Java 21, Maven 3.9+
 - Node.js 20+ et npm
 - Docker Desktop
 - Git
